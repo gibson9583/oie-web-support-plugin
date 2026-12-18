@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -121,7 +122,7 @@ public class WebSupportServlet extends MirthServlet implements WebSupportServlet
     }
 
     // Apply newline-separated key=value overrides to the data type's SerializationProperties,
-    // coercing each value to the type the property currently holds (boolean/int/String). Only keys
+    // coercing each value to the type the property currently holds (boolean/int/enum/String). Only keys
     // the property group already exposes are touched; unknown keys are ignored.
     private static void applyOverrides(DataTypeProperties dtProps, String props) {
         if (isBlank(props)) {
@@ -154,6 +155,14 @@ public class WebSupportServlet extends MirthServlet implements WebSupportServlet
                 try {
                     coerced = Integer.parseInt(val.trim());
                 } catch (NumberFormatException nfe) {
+                    continue;
+                }
+            } else if (cur instanceof Enum<?> option) {
+                String name = val.trim();
+                coerced = Arrays.stream(option.getDeclaringClass().getEnumConstants())
+                        .filter(constant -> constant.name().equals(name))
+                        .findFirst().orElse(null);
+                if (coerced == null) {
                     continue;
                 }
             } else {
