@@ -43,7 +43,6 @@ import com.mirth.connect.model.FilterTransformerElement;
 import com.mirth.connect.model.MetaData;
 import com.mirth.connect.model.converters.IMessageSerializer;
 import com.mirth.connect.model.datatype.DataTypeProperties;
-import com.mirth.connect.model.datatype.SerializationProperties;
 import com.mirth.connect.model.datatype.SerializerProperties;
 import com.mirth.connect.model.util.MessageVocabulary;
 import com.mirth.connect.plugins.DataTypeServerPlugin;
@@ -86,7 +85,7 @@ public class WebSupportServlet extends MirthServlet implements WebSupportServlet
 
         try {
             DataTypeProperties dtProps = plugin.getDefaultProperties();
-            applyOverrides(dtProps, props);
+            SerializationOverrides.apply(dtProps.getSerializationProperties(), props);
 
             SerializerProperties serializerProps = dtProps.getSerializerProperties();
             IMessageSerializer serializer = plugin.getSerializer(serializerProps);
@@ -117,53 +116,6 @@ public class WebSupportServlet extends MirthServlet implements WebSupportServlet
             throw e;
         } catch (Exception e) {
             throw new MirthApiException(e);
-        }
-    }
-
-    // Apply newline-separated key=value overrides to the data type's SerializationProperties,
-    // coercing each value to the type the property currently holds (boolean/int/String). Only keys
-    // the property group already exposes are touched; unknown keys are ignored.
-    private static void applyOverrides(DataTypeProperties dtProps, String props) {
-        if (isBlank(props)) {
-            return;
-        }
-        SerializationProperties serProp = dtProps.getSerializationProperties();
-        if (serProp == null) {
-            return;
-        }
-        Map<String, Object> current = serProp.getProperties();
-        if (current == null || current.isEmpty()) {
-            return;
-        }
-        boolean changed = false;
-        for (String line : props.split("\n")) {
-            int eq = line.indexOf('=');
-            if (eq <= 0) {
-                continue;
-            }
-            String key = line.substring(0, eq).trim();
-            String val = line.substring(eq + 1);
-            if (!current.containsKey(key)) {
-                continue;
-            }
-            Object cur = current.get(key);
-            Object coerced;
-            if (cur instanceof Boolean) {
-                coerced = Boolean.parseBoolean(val.trim());
-            } else if (cur instanceof Integer) {
-                try {
-                    coerced = Integer.parseInt(val.trim());
-                } catch (NumberFormatException nfe) {
-                    continue;
-                }
-            } else {
-                coerced = val;
-            }
-            current.put(key, coerced);
-            changed = true;
-        }
-        if (changed) {
-            serProp.setProperties(current);
         }
     }
 
